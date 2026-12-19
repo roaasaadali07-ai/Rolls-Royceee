@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>رولز رويز 3D | عرض داخلي وخارجي</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Cairo', sans-serif;
+      background: radial-gradient(circle at top, #1d2230 0%, #090b10 100%);
+      color: #ffffff;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      touch-action: none;
+    }
+
+    #canvas-container {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+    }
+
+    .header {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      right: 16px;
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .brand {
+      background: rgba(15, 18, 28, 0.6);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 8px 14px;
+      border-radius: 14px;
+    }
+
+    .brand h1 {
+      font-size: 1rem;
+      font-weight: 800;
+      background: linear-gradient(90deg, #fff, #c9d6ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand p {
+      font-size: 0.7rem;
+      color: rgba(255, 255, 255, 0.68);
+    }
+
+    .badge {
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+    }
+
+    .controls {
+      position: absolute;
+      bottom: 18px;
+      left: 14px;
+      right: 14px;
+      z-index: 10;
+      max-width: 540px;
+      margin: 0 auto;
+      background: rgba(12, 15, 24, 0.78);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 20px;
+      padding: 13px 15px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.6);
+    }
+
+    .controls-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .controls-title {
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+
+    .color-name {
+      font-size: 0.74rem;
+      color: #cbd5e1;
+    }
+
+    .swatches {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .swatch {
+      flex: 0 0 auto;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.22);
+      cursor: pointer;
+      transition: transform 0.25s ease, border-color 0.25s ease;
+    }
+
+    .swatch.active {
+      transform: scale(1.12);
+      border-color: #ffffff;
+      box-shadow: 0 0 14px rgba(255, 255, 255, 0.45);
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 11px;
+    }
+
+    .btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #fff;
+      font-family: 'Cairo', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 8px 10px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn.active {
+      background: linear-gradient(135deg, #4f46e5, #7c3aed);
+      border-color: transparent;
+    }
+
+    .hint {
+      text-align: center;
+      font-size: 0.68rem;
+      color: rgba(255, 255, 255, 0.48);
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="brand">
+      <h1>ROLLS-ROYCE SPECTRE</h1>
+      <p id="mode-subtitle">الوضع الخارجي • ألوان انتقالية</p>
+    </div>
+    <div class="badge" id="door-status">الأبواب مغلقة</div>
+  </div>
+
+  <div id="canvas-container"></div>
+
+  <div class="controls">
+    <div class="controls-top">
+      <span class="controls-title">اختر اللون الانتقالي</span>
+      <span class="color-name" id="color-label">كحلي ملكي ← بنفسجي</span>
+    </div>
+
+    <div class="swatches" id="swatches">
+      <button class="swatch active" data-name="كحلي ملكي ← بنفسجي" data-body="#1b2a5b" data-accent="#6d28d9" data-hood="#cbd5e1" data-leather="#f3e8ff" style="background: linear-gradient(135deg, #1b2a5b, #6d28d9, #cbd5e1);"></button>
+      <button class="swatch" data-name="زمردي ← أسود ميتاليك" data-body="#064e3b" data-accent="#10b981" data-hood="#1e293b" data-leather="#e7e5e4" style="background: linear-gradient(135deg, #064e3b, #10b981, #1e293b);"></button>
+      <button class="swatch" data-name="عنابي ← ذهبي وردي" data-body="#581c2e" data-accent="#b45309" data-hood="#e7c6a5" data-leather="#fde8e8" style="background: linear-gradient(135deg, #581c2e, #b45309, #e7c6a5);"></button>
+      <button class="swatch" data-name="أسود مطفي ← فضي" data-body="#111827" data-accent="#374151" data-hood="#e2e8f0" data-leather="#d6d3d1" style="background: linear-gradient(135deg, #111827, #4b5563, #e2e8f0);"></button>
+      <button class="swatch" data-name="لؤلؤي ← أزرق جليدي" data-body="#dbeafe" data-accent="#38bdf8" data-hood="#ffffff" data-leather="#e0f2fe" style="background: linear-gradient(135deg, #dbeafe, #38bdf8, #ffffff);"></button>
+      <button class="swatch" data-name="برونزي ← شامبين" data-body="#451a03" data-accent="#d97706" data-hood="#fde68a" data-leather="#fef3c7" style="background: linear-gradient(135deg, #451a03, #d97706, #fde68a);"></button>
+    </div>
+
+    <div class="actions">
+      <button class="btn active" id="toggle-doors">فتح الأبواب ودخول المقصورة</button>
+      <button class="btn" id="seat-view">وضعية الركوب (داخل الكرسي)</button>
+      <button class="btn" id="toggle-rotate">إيقاف الدوران</button>
+      <button class="btn" id="reset-cam">الرجوع للخارج</button>
+    </div>
+    <div class="hint">اسحب بصباعك للنظر حولك • قرّب أو بعّد باللمس</div>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x0b0e16, 0.04);
+
+    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.05, 100);
+    const outsideCamPos = new THREE.Vector3(5.2, 2.1, 6.0);
+    const insideOverviewPos = new THREE.Vector3(2.2, 1.35, 0.45);
+    const driverSeatPos = new THREE.Vector3(0.42, 1.24, 0.36);
+    const driverTargetPos = new THREE.Vector3(0.25, 0.96, 2.4);
+
+    camera.position.copy(outsideCamPos);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.22;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.autoRotate = false;
+    controls.target.set(0, 0.78, 0);
+
+    // إضاءة خارجية وداخلية
+    scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.3);
+    keyLight.position.set(6, 10, 6);
+    keyLight.castShadow = true;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0x818cf8, 1.7);
+    rimLight.position.set(-6, 4, -5);
+    scene.add(rimLight);
+
+    const cabinLight = new THREE.PointLight(0xfde68a, 2.2, 5);
+    cabinLight.position.set(0, 1.32, -0.15);
+    scene.add(cabinLight);
+
+    // أرضية استوديو
+    const floor = new THREE.Mesh(
+      new THREE.CircleGeometry(18, 64),
+      new THREE.MeshStandardMaterial({ color: 0x111520, roughness: 0.25, metalness: 0.65 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(2.6, 2.66, 64),
+      new THREE.MeshBasicMaterial({ color: 0x6366f1, transparent: true, opacity: 0.35, side: THREE.DoubleSide })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.01;
+    scene.add(ring);
+
+    // الخامات
+    const bodyMat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color('#1b2a5b'),
+      metalness: 0.85,
+      roughness: 0.16,
+      clearcoat: 1.0,
+      iridescence: 0.8
+    });
+
+    const accentMat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color('#6d28d9'),
+      metalness: 0.8,
+      roughness: 0.2,
+      clearcoat: 1.0
+    });
+
+    const hoodMat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color('#cbd5e1'),
+      metalness: 0.9,
+      roughness: 0.12,
+      clearcoat: 1.0
+    });
+
+    const leatherMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color('#f3e8ff'),
+      roughness: 0.55,
+      metalness: 0.05
+    });
+
+    const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 1.0, roughness: 0.08 });
+    const darkTrimMat = new THREE.MeshStandardMaterial({ color: 0x141821, roughness: 0.5, metalness: 0.3 });
+    const glassMat = new THREE.MeshPhysicalMaterial({
+      color: 0x0b101b,
+      metalness: 0.8,
+      roughness: 0.06,
+      transparent: true,
+      opacity: 0.28,
+      side: THREE.DoubleSide
+    });
+    const tireMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.85 });
+    const headMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xe0f2fe, emissiveIntensity: 3 });
+    const tailMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 2.2 });
+
+    const car = new THREE.Group();
+    scene.add(car);
+
+    // أرضية المقصورة والعتبات
+    const cabinFloor = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.12, 3.6), darkTrimMat);
+    cabinFloor.position.set(0, 0.48, -0.1);
+    car.add(cabinFloor);
+
+    // مقدمة السيارة والكبوت
+    const frontBody = new THREE.Mesh(new THREE.BoxGeometry(2.08, 0.54, 1.55), bodyMat);
+    frontBody.position.set(0, 0.62, 1.65);
+    frontBody.castShadow = true;
+    car.add(frontBody);
+
+    const hood = new THREE.Mesh(new THREE.BoxGeometry(1.96, 0.12, 1.65), hoodMat);
+    hood.position.set(0, 0.92, 1.62);
+    car.add(hood);
+
+    // مؤخرة السيارة
+    const rearBody = new THREE.Mesh(new THREE.BoxGeometry(2.08, 0.54, 1.05), bodyMat);
+    rearBody.position.set(0, 0.62, -1.9);
+    rearBody.castShadow = true;
+    car.add(rearBody);
+
+    // السقف + سقف النجوم (Starlight)
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.1, 2.3), hoodMat);
+    roof.position.set(0, 1.42, -0.32);
+    car.add(roof);
+
+    const starsGeo = new THREE.BufferGeometry();
+    const starPositions = [];
+    for (let i = 0; i < 160; i++) {
+      starPositions.push(
+        (Math.random() - 0.5) * 1.55,
+        1.355,
+        -1.35 + Math.random() * 2.05
+      );
+    }
+    starsGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPositions, 3));
+    const starsMat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.035 });
+    car.add(new THREE.Points(starsGeo, starsMat));
+
+    // أعمدة السقف (لإبقاء السقف مرفوعًا بوضوح)
+    [
+      [-0.86, 1.18, 0.68], [0.86, 1.18, 0.68],
+      [-0.86, 1.18, -1.38], [0.86, 1.18, -1.38]
+    ].forEach(([x, y, z]) => {
+      const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.52, 0.1), darkTrimMat);
+      pillar.position.set(x, y, z);
+      car.add(pillar);
+    });
+
+    // الزجاج الأمامي والخلفي
+    const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.45, 0.05), glassMat);
+    windshield.position.set(0, 1.14, 0.72);
+    windshield.rotation.x = 0.65;
+    car.add(windshield);
+
+    const rearGlass = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.42, 0.05), glassMat);
+    rearGlass.position.set(0, 1.14, -1.38);
+    rearGlass.rotation.x = -0.65;
+    car.add(rearGlass);
+
+    // الشبك الأمامي + شعار روح النشوة
+    const grille = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.5, 0.12), chromeMat);
+    grille.position.set(0, 0.62, 2.43);
+    car.add(grille);
+
+    const emblem = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.16, 12), chromeMat);
+    emblem.position.set(0, 1.04, 2.35);
+    car.add(emblem);
+
+    // المصابيح
+    [0.76, -0.76].forEach((x) => {
+      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.08, 0.08), headMat);
+      hl.position.set(x, 0.78, 2.43);
+      car.add(hl);
+
+      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.14, 0.06), tailMat);
+      tl.position.set(x, 0.72, -2.43);
+      car.add(tl);
+    });
+
+    // التابلوه + الدركسيون + الشاشة الداخلية
+    const dash = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.28, 0.42), leatherMat);
+    dash.position.set(0, 0.86, 0.86);
+    car.add(dash);
+
+    const screen = new THREE.Mesh(
+      new THREE.BoxGeometry(0.55, 0.16, 0.03),
+      new THREE.MeshStandardMaterial({ color: 0x1d4ed8, emissive: 0x3b82f6, emissiveIntensity: 1.4 })
+    );
+    screen.position.set(0, 0.94, 0.64);
+    car.add(screen);
+
+    const steeringRim = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.025, 12, 28), darkTrimMat);
+    steeringRim.position.set(0.42, 0.96, 0.56);
+    steeringRim.rotation.x = -0.35;
+    car.add(steeringRim);
+
+    // الكراسي الجلدية (أمامية وخلفية)
+    function createSeat(x, z) {
+      const g = new THREE.Group();
+      const base = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.16, 0.55), leatherMat);
+      base.position.y = 0.62;
+      g.add(base);
+
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.62, 0.16), leatherMat);
+      back.position.set(0, 0.96, -0.22);
+      back.rotation.x = -0.14;
+      g.add(back);
+
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.18, 0.15), leatherMat);
+      head.position.set(0, 1.32, -0.28);
+      g.add(head);
+
+      g.position.set(x, 0, z);
+      car.add(g);
+    }
+    createSeat(0.42, 0.18);
+    createSeat(-0.42, 0.18);
+    createSeat(0.42, -0.78);
+    createSeat(-0.42, -0.78);
+
+    // الأبواب العكسية (Coach Doors) - بتتفتح من المنتصف للخارج
+    const leftDoorPivot = new THREE.Group();
+    leftDoorPivot.position.set(1.02, 0.62, -1.35);
+    const leftDoorMesh = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.54, 2.2), bodyMat);
+    leftDoorMesh.position.set(0, 0, 1.1);
+    leftDoorPivot.add(leftDoorMesh);
+
+    const leftDoorAccent = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.14, 2.05), accentMat);
+    leftDoorAccent.position.set(0, 0.02, 1.1);
+    leftDoorPivot.add(leftDoorAccent);
+    car.add(leftDoorPivot);
+
+    const rightDoorPivot = new THREE.Group();
+    rightDoorPivot.position.set(-1.02, 0.62, -1.35);
+    const rightDoorMesh = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.54, 2.2), bodyMat);
+    rightDoorMesh.position.set(0, 0, 1.1);
+    rightDoorPivot.add(rightDoorMesh);
+
+    const rightDoorAccent = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.14, 2.05), accentMat);
+    rightDoorAccent.position.set(0, 0.02, 1.1);
+    rightDoorPivot.add(rightDoorAccent);
+    car.add(rightDoorPivot);
+
+    // العجلات
+    [
+      [1.06, 1.52], [-1.06, 1.52],
+      [1.06, -1.52], [-1.06, -1.52]
+    ].forEach(([x, z]) => {
+      const wg = new THREE.Group();
+      const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.28, 28), tireMat);
+      tire.rotation.z = Math.PI / 2;
+      wg.add(tire);
+      const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.29, 0.3, 20), chromeMat);
+      rim.rotation.z = Math.PI / 2;
+      wg.add(rim);
+      wg.position.set(x, 0.42, z);
+      car.add(wg);
+    });
+
+    // حالة الألوان والانتقال
+    const targetBody = new THREE.Color('#1b2a5b');
+    const targetAccent = new THREE.Color('#6d28d9');
+    const targetHood = new THREE.Color('#cbd5e1');
+    const targetLeather = new THREE.Color('#f3e8ff');
+
+    let doorsOpen = false;
+    let targetCamPos = outsideCamPos.clone();
+    let targetLookAt = new THREE.Vector3(0, 0.78, 0);
+    let cameraLerpActive = false;
+
+    const swatches = document.querySelectorAll('.swatch');
+    const colorLabel = document.getElementById('color-label');
+    swatches.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        swatches.forEach((s) => s.classList.remove('active'));
+        btn.classList.add('active');
+        targetBody.set(btn.dataset.body);
+        targetAccent.set(btn.dataset.accent);
+        targetHood.set(btn.dataset.hood);
+        targetLeather.set(btn.dataset.leather);
+        colorLabel.textContent = btn.dataset.name;
+      });
+    });
+
+    const doorsBtn = document.getElementById('toggle-doors');
+    const doorStatus = document.getElementById('door-status');
+    const modeSubtitle = document.getElementById('mode-subtitle');
+
+    doorsBtn.addEventListener('click', () => {
+      doorsOpen = !doorsOpen;
+      doorsBtn.classList.toggle('active', doorsOpen);
+      doorStatus.textContent = doorsOpen ? 'الأبواب مفتوحة' : 'الأبواب مغلقة';
+      modeSubtitle.textContent = doorsOpen ? 'عرض المقصورة الداخلية' : 'الوضع الخارجي • ألوان انتقالية';
+      controls.autoRotate = false;
+      rotateBtn.classList.remove('active');
+      rotateBtn.textContent = 'تشغيل الدوران';
+
+      if (doorsOpen) {
+        targetCamPos.copy(insideOverviewPos);
+        targetLookAt.set(0, 0.88, 0.1);
+      } else {
+        targetCamPos.copy(outsideCamPos);
+        targetLookAt.set(0, 0.78, 0);
+      }
+      cameraLerpActive = true;
+    });
+
+    document.getElementById('seat-view').addEventListener('click', () => {
+      doorsOpen = true;
+      doorsBtn.classList.add('active');
+      doorStatus.textContent = 'وضعية القيادة';
+      modeSubtitle.textContent = 'داخل الكرسي • كأنك راكبة';
+      controls.autoRotate = false;
+      targetCamPos.copy(driverSeatPos);
+      targetLookAt.copy(driverTargetPos);
+      cameraLerpActive = true;
+    });
+
+    const rotateBtn = document.getElementById('toggle-rotate');
+    rotateBtn.addEventListener('click', () => {
+      controls.autoRotate = !controls.autoRotate;
+      rotateBtn.classList.toggle('active', controls.autoRotate);
+      rotateBtn.textContent = controls.autoRotate ? 'إيقاف الدوران' : 'تشغيل الدوران';
+    });
+
+    document.getElementById('reset-cam').addEventListener('click', () => {
+      doorsOpen = false;
+      doorsBtn.classList.remove('active');
+      doorStatus.textContent = 'الأبواب مغلقة';
+      modeSubtitle.textContent = 'الوضع الخارجي • ألوان انتقالية';
+      targetCamPos.copy(outsideCamPos);
+      targetLookAt.set(0, 0.78, 0);
+      cameraLerpActive = true;
+    });
+
+    // إيقاف الانتقال التلقائي للكاميرا لو المستخدم بدأ يسحب بإيده
+    controls.addEventListener('start', () => {
+      cameraLerpActive = false;
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      // انتقال الألوان والجلد
+      bodyMat.color.lerp(targetBody, 0.06);
+      accentMat.color.lerp(targetAccent, 0.06);
+      hoodMat.color.lerp(targetHood, 0.06);
+      leatherMat.color.lerp(targetLeather, 0.06);
+      ring.material.color.lerp(targetAccent, 0.06);
+
+      // فتح وغلق الأبواب العكسية بنعومة
+      const targetDoorAngle = doorsOpen ? 1.15 : 0;
+      leftDoorPivot.rotation.y = THREE.MathUtils.lerp(leftDoorPivot.rotation.y, targetDoorAngle, 0.07);
+      rightDoorPivot.rotation.y = THREE.MathUtils.lerp(rightDoorPivot.rotation.y, -targetDoorAngle, 0.07);
+
+      // حركة الكاميرا عند التبديل بين الخارج والداخل والكرسي
+      if (cameraLerpActive) {
+        camera.position.lerp(targetCamPos, 0.06);
+        controls.target.lerp(targetLookAt, 0.06);
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    animate();
+  </script>
+</body>
+</html>
